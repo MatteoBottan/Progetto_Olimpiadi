@@ -5,9 +5,12 @@ import altair as alt
 st.title("ANALISI DELL'ANDAMENTO OLIMPICO E IL LEGAME CON FATTORI ECONOMICI E DEMOGRAFICI")
 st.header("Top 10 del medagliere olimpico per edizione")
 
+### Dataset "Country_Medals.csv"
+## Preprocessing
 df_olimpiadi = (
     # Leggo il file csv
     pl.read_csv("Country_Medals.csv")
+    .drop("Country_Code", "Host_city", "Host_country")
     # Creo una colonna chiamata "Total Medals", che è la somma delle 3 colonne "Gold", "Silver", "Bronze"
     # Creo una colonna chiamata "Medals Value", che attribuisce un valore di 3, 2 e 1, rispettivamente per ogni medaglia oro, argento e bronzo
     .with_columns((pl.col("Gold") + pl.col("Silver") + pl.col("Bronze")).alias("Total Medals"),
@@ -16,6 +19,15 @@ df_olimpiadi = (
                     (3*pl.col("Gold") + 2*pl.col("Silver") + pl.col("Bronze")).alias("Medals Score")
                 )
     )
+df_olimpiadi = df_olimpiadi.join(
+    df_olimpiadi.group_by("Year")
+          .agg(
+              pl.col("Total Medals").sum().alias("Total Medals per Year")
+            ),
+    on="Year"
+).with_columns(
+    ((pl.col("Total Medals") / pl.col("Total Medals per Year"))*100).round(2).alias("Perc Medals Share")
+)
 
 ## Creo slider anni
 anni = df_olimpiadi.select("Year").unique().sort("Year").to_series().to_list()
@@ -26,40 +38,86 @@ anno_filt = df_olimpiadi.filter(pl.col("Year") == anno_selez)
 # Prendo solo i primi 10 paesi
 top10 = anno_filt.head(10)
 
-chart = alt.Chart(top10).mark_bar().encode(
-    x = alt.X("Total Medals", title="Numero medaglie"), 
-    y = alt.Y("Country_Name", sort="-x", title="Paese"),
+## Primo grafico
+# Numero totale di medaglie vinte 
+base = alt.Chart(top10).mark_bar().encode(
+    x=alt.X("Total Medals", title="Numero medaglie"), 
+    y=alt.Y("Country_Name", sort="-x", title="Paese"),
+    color=alt.Color("Country_Name", title="Nazione", legend=None),
     tooltip=[alt.Tooltip("Total Medals", title="Medaglie vinte:"),
              alt.Tooltip("Gold", title="Ori:"),
              alt.Tooltip("Silver", title="Argenti:"),
              alt.Tooltip("Bronze", title="Bronzi:")]  
 ).properties(
-    title=f"Medagliere olimpico per numero totale di medaglie vinte - Anno: {anno_selez}"
+    title=f"Numero totale di medaglie vinte - Anno: {anno_selez}"
 )
+text = alt.Chart(top10).mark_text(
+    align="left",
+    dx=5
+).encode(
+    x="Total Medals",
+    y=alt.Y("Country_Name", sort="-x", title="Paese"),
+    text="Total Medals",
+    color="Country_Name"
+)
+chart = base + text
+st.altair_chart(chart, use_container_width=True)
 
-med_values = alt.Chart(top10).mark_bar().encode(
-    x = alt.X("Medals Score", title="Punteggio medaglie"),
-    y = alt.Y("Country_Name", sort="-x", title="Paese"),
+## Secondo grafico
+# Punteggio totale di medaglie vinte
+base = alt.Chart(top10).mark_bar().encode(
+    x=alt.X("Medals Score", title="Punteggio medaglie"),
+    y=alt.Y("Country_Name", sort="-x", title="Paese"),
+    color=alt.Color("Country_Name", title="Nazione", legend=None),
     tooltip=[alt.Tooltip("Medals Score", title="Totale Punteggio:"),
              alt.Tooltip("Gold Score", title="Punteggio Ori:"),
              alt.Tooltip("Silver Score", title="Punteggio Argenti:"),
              alt.Tooltip("Bronze", title="Punteggio Bronzi:")]
 ).properties(
-    title=f"Medagliere olimpico per punteggio totale di medaglie vinte - Anno: {anno_selez}"
+    title = alt.Title(
+        text=f"Punteggio totale di medaglie vinte - Anno: {anno_selez}",
+        subtitle="Punteggio: Oro - 3pt; Argento - 2pt; Bronzo - 1pt",
+        subtitleColor="gray",
+        subtitleFontStyle="italic"
+    )
 )
+text = alt.Chart(top10).mark_text(
+    align="left",
+    dx=5
+).encode(
+    x="Medals Score",
+    y=alt.Y("Country_Name", sort="-x", title="Paese"),
+    text="Medals Score",
+    color="Country_Name"
+)
+chart2 = base + text
+st.altair_chart(chart2, use_container_width=True)
 
-st.altair_chart(chart, use_container_width=True)
-st.altair_chart(med_values, use_container_width=True)
+## Primo grafico a torta
+# Dominazione (% di medaglie guadagnate sul totale)
+base = alt.Chart(top10).encode(
+    alt.Theta("Perc Medals Share", title="(%) di medaglie sul totale:").stack(True),
+    alt.Color("Country_Name", title="Paese:").legend(None),
+)
+pie = base.mark_arc(outerRadius=120)
+text = base.mark_text(radius=160, size=14).encode(text="Country_Name")
+pie+text
 
-####################################################################
+#############################################################################
+### Focus su USA, Cina, Italia, Australia, Brasile e Kenya
 st.header("Focus su USA, Cina, Italia, Australia, Brasile e Kenya")
+
+## Filtro le 6 nazioni d'interesse
 nazioni = ["Italy", "United States", "Brazil", "Kenya", "Australia", "China"]
 df_filtered = df_olimpiadi.filter(pl.col("Country_Name").is_in(nazioni))
 
-chart3 = alt.Chart(df_filtered).mark_line(point=True).encode(
+## Terzo grafico
+# Serie storica del punteggio totale di medaglie vinte (punti: oro - 3, argento - 2, bronzo - 1)
+line = alt.Chart(df_filtered).mark_line(point=True).encode(
     x=alt.X("Year", title="Anno"),
-    y=alt.Y("Medals Score", title="Numero totale di medaglie"),
-    color=alt.Color("Country_Name", title="Nazione"),
+    y=alt.Y("Medals Score", title="Punteggio totale di medaglie vinte"),
+    text="Country_Name",
+    color=alt.Color("Country_Name", title="Nazione", legend=None),
     tooltip=[alt.Tooltip("Country_Name", title="Paese:"),
              alt.Tooltip("Year", title="Anno:"),
              alt.Tooltip("Medals Score", title="Totale Punteggio:"),
@@ -67,11 +125,38 @@ chart3 = alt.Chart(df_filtered).mark_line(point=True).encode(
              alt.Tooltip("Silver Score", title="Punteggio Argenti:"),
              alt.Tooltip("Bronze", title="Punteggio Bronzi:")]
 ).properties(
-    title="Andamento del medagliere nel tempo per 6 paesi"
+    title = alt.Title(
+        text=f"Punteggio totale di medaglie vinte",
+        subtitle="Punteggio: Oro - 3pt; Argento - 2pt; Bronzo - 1pt",
+        subtitleColor="gray",
+        subtitleFontStyle="italic"
+    )
 ).interactive()
-
+last_points = (
+    df_filtered.sort("Year")
+    .group_by("Country_Name")
+    .tail(1)
+)
+text = alt.Chart(last_points).mark_text(
+    align="left",
+    dx=5  # distanza orizzontale dall’ultimo punto
+).encode(
+    x="Year",
+    y="Medals Score",
+    text="Country_Name",
+    color="Country_Name"
+)
+x_axis_line = alt.Chart(last_points).mark_rule(color="white", strokeWidth=2).encode(
+    x=alt.datum(1896)
+)
+y_axis_line = alt.Chart(last_points).mark_rule(color="white", strokeWidth=2).encode(
+    y=alt.datum(0)
+)
+chart3 = line + text + x_axis_line + y_axis_line
 st.altair_chart(chart3, use_container_width=True)
 
+### Dataset "Popolazione_mondiale_1960-2024.csv"
+## Preprocessing
 df_pop = (
     pl.read_csv("Popolazione_mondiale_1960-2024.csv", skip_rows=4)
     .unpivot(
@@ -100,14 +185,16 @@ pop1960 = (
 df_pop = (
     df_pop.join(pop1960, on="Country Name", how="left")
    .with_columns(
-    (((pl.col("Population") - pl.col("Popolaz 1960")) / pl.col("Popolaz 1960")) * 100).round(2).alias("Perc Growth Base")
+    (((pl.col("Population") - pl.col("Popolaz 1960")) / pl.col("Popolaz 1960"))*100).round(2).alias("Perc Growth Base")
    )
 )
 
-chart4 = alt.Chart(df_pop).mark_line(point=True).encode(
+## Grafico 4
+# Crescita demografica percentuale rispetto al 1960 
+line = alt.Chart(df_pop).mark_line(point=True).encode(
     x=alt.X("Year", title="Anno"),
     y=alt.Y("Perc Growth Base", title="Crescita Percentuale"),
-    color=alt.Color("Country Name", title="Nazione"),
+    color=alt.Color("Country Name", title="Nazione", legend=None),
     tooltip=[alt.Tooltip("Country Name", title="Paese:"),
              alt.Tooltip("Year", title="Anno:"),
              alt.Tooltip("Population", title="Popolazione:"),
@@ -115,11 +202,33 @@ chart4 = alt.Chart(df_pop).mark_line(point=True).encode(
 ).properties(
     title="Crescita demografica percentuale rispetto al 1960"
 ).interactive()
-
+last_points = (
+    df_pop.sort("Year")
+    .group_by("Country Name")
+    .tail(1)
+)
+text = alt.Chart(last_points).mark_text(
+    align="left",
+    dx=5  # distanza orizzontale dall’ultimo punto
+).encode(
+    x="Year",
+    y="Perc Growth Base",
+    text="Country Name",
+    color="Country Name"
+)
+x_axis_line = alt.Chart(last_points).mark_rule(color="white", strokeWidth=2).encode(
+    x=alt.datum(1960)
+)
+y_axis_line = alt.Chart(last_points).mark_rule(color="white", strokeWidth=2).encode(
+    y=alt.datum(0)
+)
+chart4 = line + text + x_axis_line + y_axis_line
 st.altair_chart(chart4, use_container_width=True)
 
+### Dataset "GDP_mondiale_1960-2024.csv"
+## Preprocessing
 df_GDP = (
-    pl.read_csv("GDP_mondiale_1960-2023.csv", ignore_errors=True)
+    pl.read_csv("GDP_mondiale_1960-2024.csv", ignore_errors=True)
     .drop(pl.col("Code"))
     .rename({"Entity": "Country Name", "GDP (constant 2015 US$)" : "GDP"})
     .with_columns((pl.col("GDP") / 1E9).round(2).alias("GDP per bilion"))
@@ -138,14 +247,16 @@ GDP1960 = (
 df_GDP = (
     df_GDP.join(GDP1960, on="Country Name", how="left")
    .with_columns(
-    (((pl.col("GDP per bilion") - pl.col("GDP 1960")) / pl.col("GDP 1960")) * 100).round(2).alias("Perc Growth GDP Base")
+    (((pl.col("GDP per bilion") - pl.col("GDP 1960")) / pl.col("GDP 1960"))*100).round(2).alias("Perc Growth GDP Base")
    )
 )
 
-chart5 = alt.Chart(df_GDP).mark_line(point=True).encode(
+## Grafico 5
+# Crescita economica percentuale rispetto al 1960
+line = alt.Chart(df_GDP).mark_line(point=True).encode(
     x=alt.X("Year", title="Anno"),
     y=alt.Y("Perc Growth GDP Base", title="Crescita GDP Percentuale (in miliardi di $)"),
-    color=alt.Color("Country Name", title="Nazione"),
+    color=alt.Color("Country Name", title="Nazione", legend=None),
     tooltip=[alt.Tooltip("Country Name", title="Paese:"),
              alt.Tooltip("Year", title="Anno:"),
              alt.Tooltip("GDP per bilion", title="GDP (in miliardi di $):"),
@@ -153,5 +264,25 @@ chart5 = alt.Chart(df_GDP).mark_line(point=True).encode(
 ).properties(
     title="Crescita economica percentuale rispetto al 1960"
 ).interactive()
-
+last_points = (
+    df_GDP.sort("Year")
+    .group_by("Country Name")
+    .tail(1)
+)
+text = alt.Chart(last_points).mark_text(
+    align="left",
+    dx=5  # distanza orizzontale dall’ultimo punto
+).encode(
+    x="Year",
+    y="Perc Growth GDP Base",
+    text="Country Name",
+    color="Country Name"
+)
+x_axis_line = alt.Chart(last_points).mark_rule(color="white", strokeWidth=2).encode(
+    x=alt.datum(1960)
+)
+y_axis_line = alt.Chart(last_points).mark_rule(color="white", strokeWidth=2).encode(
+    y=alt.datum(0)
+)
+chart5 = line + text + x_axis_line + y_axis_line
 st.altair_chart(chart5, use_container_width=True)

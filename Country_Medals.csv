@@ -492,6 +492,98 @@ Year,Country_Code,Country_Name,Host_city,Host_country,Gold,Silver,Bronze
 1960,(MEX),Mexico,Rome,Italy,0,0,1
 1960,(ESP),Spain,Rome,Italy,0,0,1
 1960,(VEN),Venezuela,Rome,Italy,0,0,1
+2024,(USA),United States,Paris,France,40,44,42
+2024,(CHN),China,Paris,France,40,27,24
+2024,(JPN),Japan,Paris,France,20,12,13
+2024,(AUS),Australia,Paris,France,18,19,16
+2024,(FRA),France,Paris,France,16,26,22
+2024,(NED),Netherlands,Paris,France,15,7,12
+2024,(GBR),Great Britain,Paris,France,14,22,29
+2024,(KOR),South Korea,Paris,France,13,9,10
+2024,(ITA),Italy,Paris,France,12,13,15
+2024,(GER),Germany,Paris,France,12,13,8
+2024,(NZL),New Zealand,Paris,France,10,7,3
+2024,(CAN),Canada,Paris,France,9,7,11
+2024,(UZB),Uzbekistan,Paris,France,8,2,3
+2024,(HUN),Hungary,Paris,France,6,7,6
+2024,(ESP),Spain,Paris,France,5,4,9
+2024,(SWE),Sweden,Paris,France,4,4,3
+2024,(KEN),Kenya,Paris,France,4,2,5
+2024,(NOR),Norway,Paris,France,4,1,3
+2024,(IRL),Ireland,Paris,France,4,0,3
+2024,(BRA),Brazil,Paris,France,3,7,10
+2024,(IRI),Iran,Paris,France,3,6,3
+2024,(UKR),Ukraine,Paris,France,3,5,4
+2024,(ROU),Romania,Paris,France,3,4,2
+2024,(GEO),Georgia,Paris,France,3,3,1
+2024,(BEL),Belgium,Paris,France,3,1,6
+2024,(BUL),Bulgaria,Paris,France,3,1,3
+2024,(SRB),Serbia,Paris,France,3,1,1
+2024,(CZE),Czech Republic,Paris,France,3,0,2
+2024,(DEN),Denmark,Paris,France,2,2,5
+2024,(AZE),Azerbaijan,Paris,France,2,2,3
+2024,(CRO),Croatia,Paris,France,2,2,3
+2024,(CUB),Cuba,Paris,France,2,1,6
+2024,(BRN),Bahrain,Paris,France,2,1,1
+2024,(SLO),Slovenia,Paris,France,2,1,0
+2024,(TPE),Chinese Taipei,Paris,France,2,0,5
+2024,(AUT),Austria,Paris,France,2,0,3
+2024,(PHI),Philippines,Paris,France,2,0,2
+2024,(HKG),Hong Kong,Paris,France,2,0,2
+2024,(ALG),Algeria,Paris,France,2,0,1
+2024,(INA),Indonesia,Paris,France,2,0,1
+2024,(ISR),Israel,Paris,France,1,5,1
+2024,(POL),Poland,Paris,France,1,4,5
+2024,(KAZ),Kazakhstan,Paris,France,1,3,3
+2024,(JAM),Jamaica,Paris,France,1,3,2
+2024,(RSA),South Africa,Paris,France,1,3,2
+2024,(THA),Thailand,Paris,France,1,3,2
+2024,(IOA),Independent Olympic Athletes,Paris,France,1,3,1
+2024,(ETH),Ethiopia,Paris,France,1,3,0
+2024,(SUI),Switzerland,Paris,France,1,2,5
+2024,(ECU),Ecuador,Paris,France,1,2,2
+2024,(POR),Portugal,Paris,France,1,2,1
+2024,(GRE),Greece,Paris,France,1,1,6
+2024,(ARG),Argentina,Paris,France,1,1,1
+2024,(EGY),Egypt,Paris,France,1,1,1
+2024,(TUN),Tunisia,Paris,France,1,1,1
+2024,(BOT),Botswana,Paris,France,1,1,0
+2024,(CHI),Chile,Paris,France,1,1,0
+2024,(LCA),Saint Lucia,Paris,France,1,1,0
+2024,(UGA),Uganda,Paris,France,1,1,0
+2024,(DOM),Dominican Republic,Paris,France,1,0,2
+2024,(GUA),Guatemala,Paris,France,1,0,1
+2024,(MAR),Morocco,Paris,France,1,0,1
+2024,(DMA),Dominica,Paris,France,1,0,0
+2024,(PAK),Pakistan,Paris,France,1,0,0
+2024,(TUR),Turkey,Paris,France,0,3,5
+2024,(MEX),Mexico,Paris,France,0,3,2
+2024,(ARM),Armenia,Paris,France,0,3,1
+2024,(COL),Colombia,Paris,France,0,3,1
+2024,(PRK),North Korea,Paris,France,0,2,4
+2024,(KGZ),Kyrgyzstan,Paris,France,0,2,4
+2024,(LTU),Lithuania,Paris,France,0,2,2
+2024,(IND),India,Paris,France,0,1,5
+2024,(MDA),Moldova,Paris,France,0,1,3
+2024,(KOS),Kosovo,Paris,France,0,1,1
+2024,(CYP),Cyprus,Paris,France,0,1,0
+2024,(FIJ),Fiji,Paris,France,0,1,0
+2024,(JOR),Jordan,Paris,France,0,1,0
+2024,(MGL),Mongolia,Paris,France,0,1,0
+2024,(PAN),Panama,Paris,France,0,1,0
+2024,(TJK),Tajikistan,Paris,France,0,0,3
+2024,(ALB),Albania,Paris,France,0,0,2
+2024,(GRN),Grenada,Paris,France,0,0,2
+2024,(MAS),Malaysia,Paris,France,0,0,2
+2024,(PUR),Puerto Rico,Paris,France,0,0,2
+2024,(ROA),Refugee Olympic athletes,Paris,France,0,0,1
+2024,(CPV),Green Cape,Paris,France,0,0,1
+2024,(CIV),Ivory Coast,Paris,France,0,0,1
+2024,(PER),Peru,Paris,France,0,0,1
+2024,(QAT),Qatar,Paris,France,0,0,1
+2024,(SIN),Singapore,Paris,France,0,0,1
+2024,(SVK),Slovakia,Paris,France,0,0,1
+2024,(ZAM),Zambia,Paris,France,0,0,1
 2020,(USA),United States,Tokyo,Japan,39,41,33
 2020,(CHN),China,Tokyo,Japan,38,32,18
 2020,(JPN),Japan,Tokyo,Japan,27,14,17

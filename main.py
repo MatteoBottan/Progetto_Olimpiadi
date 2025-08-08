@@ -13,7 +13,7 @@ df_olimpiadi = (
     # Leggo il file csv
     pl.read_csv("Country_Medals.csv")   # Leggiamo il file .csv
     .rename({"Country_Name": "Country Name"})   # Rinomiamo per semplicità la colonna "Country_Name" in "Country Name"
-    .drop("Country_Code", "Host_city", "Host_country")  # Eliminiamo le colonne che non ci servono
+    #.drop("Country_Code", "Host_city", "Host_country")  # Eliminiamo le colonne che non ci servono
     .sort(pl.col("Year"))   # Riordiniamo il dataset per anno, in ordine crescente 
     # Creiamo 4 nuove colonne: - "Total Medals" calcola il conteggio delle medaglie di ogni nazione, per ogni edizione
     #                          - "Gold Score" serve per la visualizzazione grafica del punteggio degli ori
@@ -24,7 +24,10 @@ df_olimpiadi = (
                   (3*pl.col("Gold")).alias("Gold Score"),
                   (2*pl.col("Silver")).alias("Silver Score"),
                   (3*pl.col("Gold") + 2*pl.col("Silver") + pl.col("Bronze")).alias("Medals Score"),
-                  (pl.col("Country Name").replace(("Republic of China", "Soviet Union", "ROC"), ("China", "Russia", "Russia")))    # Rinominiamo le celle "Republic of China" in China per semplicità
+                  
+                  # Per semplicità e necessità, rinomianiamo certe nazioni con il nome attuale
+                  (pl.col("Country Name").replace(("Republic of China", "Soviet Union", "ROC", "Unified Team", "United Team of Germany"),
+                                                  ("China", "Russia", "Russia", "Russia", "Germany")))
     )
 )
 
@@ -39,9 +42,9 @@ df_olimpiadi = df_olimpiadi.join(
     ((pl.col("Total Medals") / pl.col("Total Medals per Year"))*100).round(2).alias("Perc Medals Share")    # Rinominiamo la nuova colonna
 )
 
-## Creo slider anni
+## Slider anni
 anni = df_olimpiadi.select("Year").unique().sort("Year").to_series().to_list() # Trasformiamo la colonna "Year" in una lista (senza doppioni)
-anno_selez = st.slider("**:grey[Seleziona anno]**", min_value=min(anni), max_value=max(anni), step=4, )  # Creiamo uno slider con step di 4
+anno_selez = st.slider("**:grey[Seleziona anno]**", min_value=min(anni), max_value=max(anni), step=4, width=625)  # Creiamo uno slider con step di 4
 
 # Aggiungiamo un "if" per le edizioni non disputate
 edizioni_non_disputate = [1916, 1940, 1944] # Creiamo una lista con gli anni delle edizioni non disputate
@@ -51,16 +54,16 @@ if anno_selez in edizioni_non_disputate:    # Se viene selezionato un anno tra 1
     else:   # Altrimenti se viengono selezionati gli anni 1940 o 1944
         st.warning("Edizione non disputata causa Seconda Guerra Mondiale")  # Stampiamo il warning relativo alla Seconda Guerra Mondiale
 else:   # Se non viene selezionato un anno appartenente alla lista delle edizioni non disputate, stampiamo a video i relativi grafici 
-    anno_filt = df_olimpiadi.filter(pl.col("Year") == anno_selez)   # Creiamo una variabile che mi prende il valore scelto dallo slider
-    
-    ## Top 10
-    # Prendo solo i primi 10 paesi per la visualizzazione
-    top10 = anno_filt.head(10)
-
+    anno_filt = (df_olimpiadi.  # Prendiamo i primi 10 paesi per numero totale di medaglie vinte
+                 filter(pl.col("Year") == anno_selez)   # Selezioniamo la colonna "Year"
+                 .sort("Total Medals", descending=True) # Riordiniamo il dataset in ordine di medaglie totali decrescenti (il dataset originale era ordinato per valore delle medaglie)
+                 .head(10)  # Prendiamo i primi 10 paesi
+                 )
+                 
     ### Grafico 1
     ## Top 10 dei paesei per numero totale di medaglie vinte ad ogni edizione
     # Creiamo la "base" del grafico, ovvero, un grafico a barre orizzontali
-    base = alt.Chart(top10).mark_bar().encode(
+    base = alt.Chart(anno_filt).mark_bar().encode(
         x=alt.X("Total Medals", title="Numero medaglie"),   # Mettiamo sull'asse X il numero delle medaglie vinte
         y=alt.Y("Country Name", sort="-x", title="Paese"),  # Mettiamo sull'asse Y i paesi
         color=alt.Color("Country Name", legend=None),  # Coloriamo le barre a seconda del paese e togliamo la legenda 
@@ -77,7 +80,7 @@ else:   # Se non viene selezionato un anno appartenente alla lista delle edizion
     )
 
     # Creiamo le etichette
-    text = alt.Chart(top10).mark_text(
+    text = alt.Chart(anno_filt).mark_text(
         align="left",   # Allineiamo il testo a sinistra
         dx=5,   # Distanza orizzontale dall'ultimo punto
         size=15,    # Grandezza etichette
@@ -95,7 +98,7 @@ else:   # Se non viene selezionato un anno appartenente alla lista delle edizion
     ### Grafico 2
     ## Punteggio totale di medaglie vinte
     # (Per spiegazione codice vedi "Grafico 1")
-    base = alt.Chart(top10).mark_bar().encode(
+    base = alt.Chart(anno_filt).mark_bar().encode(
         x=alt.X("Medals Score", title="Punteggio medaglie"),
         y=alt.Y("Country Name", sort="-x", title="Paese"),
         color=alt.Color("Country Name", title="Nazione", legend=None),
@@ -114,7 +117,7 @@ else:   # Se non viene selezionato un anno appartenente alla lista delle edizion
         height=450,
         width=500
     )
-    text = alt.Chart(top10).mark_text(
+    text = alt.Chart(anno_filt).mark_text(
         align="left",
         dx=5,
         size=15,
@@ -131,14 +134,14 @@ else:   # Se non viene selezionato un anno appartenente alla lista delle edizion
     ### Grafico 3
     ## Dominazione (% di medaglie guadagnate sul totale)
     # Creiamo delle colonne che serviranno per la personalizzazione delle etichette
-    top10 = top10.with_columns(
+    anno_filt = anno_filt.with_columns(
     (pl.col("Country Name") + "\n" + pl.col("Perc Medals Share").cast(pl.Utf8) + "%").alias("Etichetta")    # Etichetta formato "(paese) (%)"
     ).with_columns(
         (pl.col("Perc Medals Share").cast(pl.Utf8) + "%").alias("Etichetta2")   # Etichetta per il tooltip, formato (valore) + %
     )
 
     # Creiamo la base del grafico a torta
-    base = alt.Chart(top10).mark_arc(outerRadius=120).encode(
+    base = alt.Chart(anno_filt).mark_arc(outerRadius=120).encode(
         alt.Theta("Perc Medals Share").stack(True),
         alt.Color("Country Name").legend(None),
         tooltip=(alt.Tooltip("Country Name", title="Nazione:"),
@@ -158,8 +161,8 @@ else:   # Se non viene selezionato un anno appartenente alla lista delle edizion
     # Sovrapponiamo la base e le etichette
     chart3 = base + text
     st.markdown(f"**Distribuzione percentuale delle medaglie - Anno: {anno_selez}**")   # Inseriamo il titolo
-    st.altair_chart(chart3, use_container_width=True)   # Stampiamo il grafico a video
-df_olimpiadi
+    chart3
+
 #######################################################################################################################################
 ### Focus su USA, Cina, Italia, Australia, Brasile e Kenya
 st.header("***:orange[Focus su USA, Cina, Italia, Australia, Brasile e Kenya]***")
@@ -231,8 +234,8 @@ st.altair_chart(chart4, use_container_width=True)   # Stampiamo il grafico a vid
 df_pop = (
     pl.read_csv("Popolazione_mondiale_1960-2024.csv", skip_rows=4)  # Leggiamo il file .csv e saltiamo le prime 4 righe che non servono
     .unpivot(   # Rendiamo tidy il dataset
-        index=["Country Name"], # Blocchiamo la colonna "Country Name"
-        on=[str(y) for y in range(1960, 2025)], # Prendiamo tutti gli anni
+        index=("Country Name"), # Blocchiamo la colonna "Country Name"
+        on=(str(y) for y in range(1960, 2025)), # Prendiamo tutti gli anni
         variable_name="Year",   # Creiamo la colonna "Year", dove andranno tutti gli anni
         value_name="Population" # Creiamo la colonna "Population", dove andranno tutti i valori della popolazione per paese, anno per anno
     )
@@ -401,6 +404,8 @@ chart6
 
 #######################################################################################################################################
 ### Medaglie per numero di abitanti e per GDP
+st.header("***:orange[Intrecciamo i dati]***")
+
 ## Creazione dataset
 # df_pop e df_GDP sono in formato tidy e quindi pronti per essere uniti in un unico dataset, df_olimpiadi è da sistemare
 # (Togliere i commenti per vedere lo stato dei dataset)
@@ -466,7 +471,7 @@ base = alt.Chart(df_final).mark_line(point=True).encode(
              alt.Tooltip("Etichetta", title="(%) di medaglie per mil. di abitanti:")) 
 ).properties(
     title = alt.Title(
-        text="Punteggio totale di medaglie vinte",
+        text="Medaglie ogni Milione di Abitanti",
         fontSize=18,
         subtitle="(Medaglie vinte / Abitanti) x 1.000.000",
         subtitleColor="gray",
@@ -530,7 +535,7 @@ base = alt.Chart(df_final).mark_line(point=True).encode(
              alt.Tooltip("Etichetta2", title="(%) di medaglie per 100B di GDP:")) 
 ).properties(
     title = alt.Title(
-        text="Punteggio totale di medaglie vinte",
+        text="Chi sfrutta meglio il GDP?",
         fontSize=18,
         subtitle="(Medaglie vinte / GDP) x 100.000.000.000",
         subtitleColor="gray",
@@ -560,27 +565,79 @@ y_axis_line = alt.Chart(last_points).mark_rule(color="white", strokeWidth=2).enc
 )
 chart8 = base + text + x_axis_line + y_axis_line
 chart8
+#######################################################################################################################################
+### Top10 VS Resto del Mondo
+st.header("***:orange[Top10 VS Resto del Mondo]***")
 
-### Sistemare
-top10_naz = ["United States", "China", "Russia", "France", "Italy", "Great Britain", "Germany", "Japan", "Australia", "Netherlands"]
-df_vs = df_olimpiadi.with_columns([
-    (pl.when(pl.col("Country Name").is_in(top10_naz))
-    .then(pl.lit("Top10"))
-    .otherwise(pl.lit("Rest of the World"))
-    ).alias("Top10 VS Rest of the World")]
+## Creazione dataset
+# Creiamo un lista contenente i 10 paesi (N.B: includiamo anche "West Germany" e "East Germany" considerandole come Germania)
+# (I 10 paesi scelti sono i primi 10 del medagliere complessivo di tutte le edizioni, aggiornato a Parigi 2024)
+top10_naz = ["United States", "China", "Russia", "France", "Italy", "Great Britain", "Germany", "West Germany", "East Germany", "Japan", "Australia", "Hungary"]
+
+## Creazione dataset
+# "Creiamo" un nuovo dataset aggiungendo al dataset "df_olimpiadi" una nuova colonna che etichetta i paesi come "Top10" oppure come "Rest of the World" 
+df_vs = (df_olimpiadi
+        .with_columns(
+        (pl.when(pl.col("Country Name").is_in(top10_naz))   # Selezioniamo i 10 paesi
+        .then(pl.lit("Top10"))  # Etichettiamoli come "Top10" se fanno parte della lista
+        .otherwise(pl.lit("Rest of the World")) # Etichettiamoli come "Rest of the World" se non fanno parte della lista
+        ).alias("Top10 VS Rest of the World"))  # Chiamiamo la nuova colonna "Top10 VS Rest of the World"
 )
-df_vs
-df_grouped = df_vs.group_by("Year", "Top10 VS Rest of the World").agg(
-    pl.col("Total Medals").sum().alias("Medals")
+
+# Nel nuovo dataset, aggiungiamo una colonna per il conteggio delle medaglie vinte, in ogni edizione, dai Top10 e dal resto del mondo
+df_vs = (df_vs.group_by("Year", "Top10 VS Rest of the World", "Total Medals per Year")
+        .agg(
+            pl.col("Total Medals").sum().alias("Medals"))
+        .sort("Year", "Medals", descending=True)
 )
-df_grouped = df_grouped.sort("Year", "Medals", descending=True)
-df_pivot = df_grouped.pivot(
-    values="Total Medals", 
-    index="Year", 
-    columns="Top10 VS Rest of the World"
-).fill_null(0)
 
+# Aggiungiamo una nuova colonna che calcola la percentuale delle medaglie vinte
+df_vs = df_vs.with_columns(
+    ((pl.col("Medals") / pl.col("Total Medals per Year"))*100).round(2).alias("Perc Top10 - Rest of the World")
+).with_columns( # Aggiungiamo una nuova colonna per una migliore visualizzazione nel tooltip
+    (pl.col("Perc Top10 - Rest of the World").cast(pl.Utf8) + "%").alias("Etichetta")   # Formato (valore) + %
+)
+### Grafico 9
+## Percentuale di medaglie vinte dai Top10 e dal resto del mondo
+# (Per spiegazione codice vedi "Grafico 4")
+base = alt.Chart(df_vs).mark_line(point=True).encode(
+    x=alt.X("Year", title="Anno"),
+    y=alt.Y("Perc Top10 - Rest of the World", title="Top10 - Resto del Mondo"),
+    color=alt.Color("Top10 VS Rest of the World", title="Legenda:", scale=alt.Scale(range=("orange", "red"))),
+    tooltip=(alt.Tooltip("Year", title="Anno:"),
+             alt.Tooltip("Medals", title="Medaglie vinte:"),
+             alt.Tooltip("Total Medals per Year", title="Medaglie totali:"),
+             alt.Tooltip("Etichetta", title="(%) di medaglie vinte:"))
+).properties(
+    title = alt.Title(
+        text="Percentuale di medaglie vinte dai Top10 e dal Resto del Mondo",
+        fontSize=18,
+        )
+).interactive()
+last_points = (
+    df_vs.sort("Year")
+    .group_by("Top10 VS Rest of the World")
+    .tail(1)
+)
+text = alt.Chart(last_points).mark_text(
+    align="left",
+    dx=5,
+    size=15
+).encode(
+    x="Year",
+    y="Perc Top10 - Rest of the World",
+    text="Top10 VS Rest of the World",
+    color="Top10 VS Rest of the World"
+)
+x_axis_line = alt.Chart(last_points).mark_rule(color="white", strokeWidth=2).encode(
+    x=alt.datum(1896)
+)
+y_axis_line = alt.Chart(last_points).mark_rule(color="grey", strokeWidth=1, strokeDash=[7,5]).encode(
+    y=alt.datum(50)
+)
+chart9 = base + text + x_axis_line + y_axis_line
+chart9
 
-
-
-
+### Cose da fare: - stessi grafici dei 6 paesi ma su: top10 - resto del mondo
+#                 - Scrivere l'analisi
+#                 - Dettagli grafici (es. alcuni titoli dei grafici sono buggati --> usa st.markdown() o st.subheader())

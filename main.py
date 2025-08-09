@@ -44,7 +44,7 @@ df_olimpiadi = df_olimpiadi.join(
 
 ## Slider anni
 anni = df_olimpiadi.select("Year").unique().sort("Year").to_series().to_list() # Trasformiamo la colonna "Year" in una lista (senza doppioni)
-anno_selez = st.slider("**:grey[Seleziona anno]**", min_value=min(anni), max_value=max(anni), step=4, width=625)  # Creiamo uno slider con step di 4
+anno_selez = st.slider("**:grey[Seleziona anno]**", min_value=min(anni), max_value=max(anni), step=4)  # Creiamo uno slider con step di 4
 
 # Aggiungiamo un "if" per le edizioni non disputate
 edizioni_non_disputate = [1916, 1940, 1944] # Creiamo una lista con gli anni delle edizioni non disputate
@@ -169,9 +169,13 @@ st.header("***:orange[Focus su USA, Cina, Italia, Australia, Brasile e Kenya]***
 
 ## Filtriamo le 6 nazioni d'interesse
 nazioni = ["Italy", "United States", "Brazil", "Kenya", "Australia", "China"]   # Creiamo una lista con i nomi delle nazioni che ci interessano
-
+naz_selez = st.multiselect(
+    "Seleziona i paesi da visualizzare",
+    options=nazioni,
+    default=nazioni
+)
 # Creiamo un nuovo dataset "df_filtered" contenente solo i valori delle nazioni scelte
-df_filtered = df_olimpiadi.filter(pl.col("Country Name").is_in(nazioni))
+df_filtered = df_olimpiadi.filter(pl.col("Country Name").is_in(naz_selez))
 
 ### Grafico 4
 ## Serie storica del punteggio totale di medaglie vinte (punti: oro - 3, argento - 2, bronzo - 1)
@@ -179,12 +183,12 @@ df_filtered = df_olimpiadi.filter(pl.col("Country Name").is_in(nazioni))
 # (Per la spiegazione della prima parte del codice del grafico vedi "Grafico 1")
 base = alt.Chart(df_filtered).mark_line(point=True).encode(
     x=alt.X("Year", title="Anno"),
-    y=alt.Y("Medals Score", title="Punteggio totale di medaglie vinte"),
+    y=alt.Y("Perc Medals Share", title="Punteggio totale di medaglie vinte"),
     text="Country Name",
     color=alt.Color("Country Name", title="Nazione"),
     tooltip=(alt.Tooltip("Country Name", title="Paese:"),
              alt.Tooltip("Year", title="Anno:"),
-             alt.Tooltip("Medals Score", title="Totale Punteggio:"),
+             alt.Tooltip("Perc Medals Share", title="Punteggio Totale:"),
              alt.Tooltip("Gold Score", title="Punteggio Ori:"),
              alt.Tooltip("Silver Score", title="Punteggio Argenti:"),
              alt.Tooltip("Bronze", title="Punteggio Bronzi:"))
@@ -212,7 +216,7 @@ text = alt.Chart(last_points).mark_text(    # Grazie alla variabile "last_points
     size=15
 ).encode(   # Codifichiamo le etichette come il grafico
     x="Year",
-    y="Medals Score",
+    y="Perc Medals Share",
     text="Country Name",
     color="Country Name"
 )
@@ -225,7 +229,7 @@ y_axis_line = alt.Chart(last_points).mark_rule(color="white", strokeWidth=2).enc
     y=alt.datum(0)
 )
 
- # Sovrapponiamo la base, le etichette e i due assi
+# Sovrapponiamo la base, le etichette e i due assi
 chart4 = base + text + x_axis_line + y_axis_line
 st.altair_chart(chart4, use_container_width=True)   # Stampiamo il grafico a video
 
@@ -244,7 +248,7 @@ df_pop = (
         pl.col("Year").cast(pl.Int32)   # I valori degli anni sono piccoli, quindi usiamo un Int32
     )
     .sort("Country Name")   # Riordiniamo il dataset in ordine alfabetico 
-    .filter(pl.col("Country Name").is_in(nazioni),  # Riduciamo il dataset alle nazioni che ci interessano
+    .filter(pl.col("Country Name").is_in(naz_selez),  # Riduciamo il dataset alle nazioni che ci interessano
             pl.col("Year")%4 == 0   # Prendiamo solo gli anni delle edizioni (sono divisibili per 4, quindi è semplice selezionarli)
     )
 )
@@ -337,7 +341,7 @@ df_GDP = (
     .rename({"Entity": "Country Name", "GDP (constant 2015 US$)" : "GDP"})  # Rinominiamo le colonne "Entity" e "GDP (constant 2015 US$)" per semplicità
     .with_columns((pl.col("GDP") / 1E9).round(2).alias("GDP per bilion"))   # Creiamo una nuova colonna per semplificare i valori dei vari GDP
     .sort("Country Name")   # Riordiniamo il dataset in ordine alfabetico
-    .filter(pl.col("Country Name").is_in(nazioni),  # Riduciamo il dataset alle nazioni che ci interessano
+    .filter(pl.col("Country Name").is_in(naz_selez),  # Riduciamo il dataset alle nazioni che ci interessano
             pl.col("Year")%4 == 0   # Prendiamo solo gli anni delle edizioni (sono divisibili per 4, quindi è semplice selezionarli)
             )
 )
@@ -408,21 +412,15 @@ st.header("***:orange[Intrecciamo i dati]***")
 
 ## Creazione dataset
 # df_pop e df_GDP sono in formato tidy e quindi pronti per essere uniti in un unico dataset, df_olimpiadi è da sistemare
-# (Togliere i commenti per vedere lo stato dei dataset)
+# (Togliere il commento per vedere lo stato dei dataset)
 # df_olimpiadi
-
-### Sistemiamo df_olimpiadi per poter unirlo unire con df_pop e df_GDP
-# Inverto l'ordine delle colonne "Year" e "Country Name" 
-cols = df_olimpiadi.columns # Prendiamo le colonne
-new_order = [cols[1], cols[0]] + cols[2:]   # Invertiamo le prime due colonne lasciando uguale l'ordine delle restanti
-df_olimpiadi = df_olimpiadi.select(new_order)   # Modifichiamo il dataset con il nuovo ordine
 
 # Creo il nuovo dataset
 df_olimpiadi_new = (
     df_olimpiadi
     .drop("Medals Score", "Perc Medals Share", "Gold", "Silver", "Bronze", "Gold Score", "Silver Score", "Total Medals per Year")    # Eliminiamo le colonne inutili
     .filter((pl.col("Year") >= 1960),   # Allineamoci con i dati degli altri dataset
-            (pl.col("Country Name").is_in(nazioni)) # Riduciamo il dataset alle nazioni che ci interessano
+            (pl.col("Country Name").is_in(naz_selez)) # Riduciamo il dataset alle nazioni che ci interessano
     )
     .sort("Country Name")   # Riordiamo il dataset in ordine alfabetico
 )
@@ -441,16 +439,13 @@ df_final = (
     .drop("Popolaz 1960", "GDP 1960", "Perc Growth Base", "Perc Growth GDP Base", "GDP per bilion")
 )
 
-# Aggiungo 2 nuove colonne: "Perc Medals per Milion of Abitants" e "Perc Medals per 100B of GDP"
+# Aggiungo 2 nuove colonne: "Medals per Milion of Abitants" e "Medals per 100B of GDP"
 # "Perc Medals per Milion of Abitants": rapporto tra il numero di medaglie vinte da un paese e la sua popolazione (divisa per 1M)
 # "Perc Medals per 100B of GDP": rapporto tra il numero di medaglie vinte da un paese e il suo GDP (diviso per 100 miliardi)
 df_final = (
     df_final
-    .with_columns(((pl.col("Total Medals") / pl.col("Population")*1E6).round(2).alias("Perc Medals per Milion of Abitants")),
-                  ((pl.col("Total Medals") / pl.col("GDP")*1E11).round(2).alias("Perc Medals per 100B of GDP"))
-    ).with_columns(
-        (pl.col("Perc Medals per Milion of Abitants").cast(pl.Utf8) + "%").alias("Etichetta"),   # Etichetta per il tooltip, formato (valore) + %
-        (pl.col("Perc Medals per 100B of GDP").cast(pl.Utf8) + "%").alias("Etichetta2")   # Etichetta per il tooltip, formato (valore) + %
+    .with_columns(((pl.col("Total Medals") / pl.col("Population")*1E6).round(2).alias("Medals per Milion of Abitants")),
+                  ((pl.col("Total Medals") / pl.col("GDP")*1E11).round(2).alias("Medals per 100B of GDP"))
     )
 )
 
@@ -461,14 +456,14 @@ df_final = (
 # (Per spiegazione codice vedi "Grafico 4")
 base = alt.Chart(df_final).mark_line(point=True).encode(
     x=alt.X("Year", title="Anno"),
-    y=alt.Y("Perc Medals per Milion of Abitants", title="(%) di medaglie ogni milione di abitanti"),
+    y=alt.Y("Medals per Milion of Abitants", title="Medaglie ogni milione di abitanti"),
     text="Country Name",
     color=alt.Color("Country Name", title="Nazione", legend=None),
     tooltip=(alt.Tooltip("Country Name", title="Paese:"),
              alt.Tooltip("Year", title="Anno:"),
              alt.Tooltip("Total Medals", title="Medaglie vinte:"),
              alt.Tooltip("Population", title="Abitanti:"),
-             alt.Tooltip("Etichetta", title="(%) di medaglie per mil. di abitanti:")) 
+             alt.Tooltip("Medals per Milion of Abitants", title="Medaglie ogni milione di abitanti:")) 
 ).properties(
     title = alt.Title(
         text="Medaglie ogni Milione di Abitanti",
@@ -491,7 +486,7 @@ text = alt.Chart(last_points).mark_text(
     size=15
 ).encode(
     x="Year",
-    y="Perc Medals per Milion of Abitants",
+    y="Medals per Milion of Abitants",
     text="Country Name",
     color="Country Name"
 )
@@ -506,14 +501,14 @@ chart7 = base + text + x_axis_line + y_axis_line
 # (Per spiegazione grafico vedi "Grafico 5_2")
 chart7_2 = alt.Chart(df_final).mark_area(point=True).encode(
     x=alt.X("Year", title="Anno"),
-    y=alt.Y("Perc Medals per Milion of Abitants", title="(%)"),
+    y=alt.Y("Medals per Milion of Abitants", title="(%)"),
     color=alt.Color("Country Name", title="Paesi"),
     row=alt.Row("Country Name", title="Paese"),
     tooltip=(alt.Tooltip("Country Name", title="Paese:"),
              alt.Tooltip("Year", title="Anno:"),
              alt.Tooltip("Total Medals", title="Medaglie vinte:"),
              alt.Tooltip("Population", title="Abitanti:"),
-             alt.Tooltip("Etichetta", title="(%) di medaglie per mil. di abitanti:")) 
+             alt.Tooltip("Medals per Milion of Abitants", title="Medaglie ogni milione di abitanti:")) 
 ).properties(
     height=56,
     width=575
@@ -525,14 +520,14 @@ chart7 | chart7_2
 # (Per spiegazione codice vedi "Grafico 4")
 base = alt.Chart(df_final).mark_line(point=True).encode(
     x=alt.X("Year", title="Anno"),
-    y=alt.Y("Perc Medals per 100B of GDP", title="(%) di medaglie ogni 100 miliardi di GDP"),
+    y=alt.Y("Medals per 100B of GDP", title="Medaglie ogni 100 miliardi di GDP"),
     text="Country Name",
     color=alt.Color("Country Name", title="Nazione"),
     tooltip=(alt.Tooltip("Country Name", title="Paese:"),
              alt.Tooltip("Year", title="Anno:"),
              alt.Tooltip("Total Medals", title="Medaglie vinte:"),
              alt.Tooltip("GDP", title="GDP:"),
-             alt.Tooltip("Etichetta2", title="(%) di medaglie per 100B di GDP:")) 
+             alt.Tooltip("Medals per 100B of GDP", title="Medaglie ogni 100B$ di GDP:")) 
 ).properties(
     title = alt.Title(
         text="Chi sfrutta meglio il GDP?",
@@ -553,7 +548,7 @@ text = alt.Chart(last_points).mark_text(
     size=15
 ).encode(
     x="Year",
-    y="Perc Medals per 100B of GDP",
+    y="Medals per 100B of GDP",
     text="Country Name",
     color="Country Name"
 )
@@ -565,6 +560,7 @@ y_axis_line = alt.Chart(last_points).mark_rule(color="white", strokeWidth=2).enc
 )
 chart8 = base + text + x_axis_line + y_axis_line
 chart8
+
 #######################################################################################################################################
 ### Top10 VS Resto del Mondo
 st.header("***:orange[Top10 VS Resto del Mondo]***")
@@ -574,14 +570,14 @@ st.header("***:orange[Top10 VS Resto del Mondo]***")
 # (I 10 paesi scelti sono i primi 10 del medagliere complessivo di tutte le edizioni, aggiornato a Parigi 2024)
 top10_naz = ["United States", "China", "Russia", "France", "Italy", "Great Britain", "Germany", "West Germany", "East Germany", "Japan", "Australia", "Hungary"]
 
-## Creazione dataset
+## Creazione dataset df_vs
 # "Creiamo" un nuovo dataset aggiungendo al dataset "df_olimpiadi" una nuova colonna che etichetta i paesi come "Top10" oppure come "Rest of the World" 
 df_vs = (df_olimpiadi
-        .with_columns(
-        (pl.when(pl.col("Country Name").is_in(top10_naz))   # Selezioniamo i 10 paesi
-        .then(pl.lit("Top10"))  # Etichettiamoli come "Top10" se fanno parte della lista
-        .otherwise(pl.lit("Rest of the World")) # Etichettiamoli come "Rest of the World" se non fanno parte della lista
-        ).alias("Top10 VS Rest of the World"))  # Chiamiamo la nuova colonna "Top10 VS Rest of the World"
+         .with_columns(
+         (pl.when(pl.col("Country Name").is_in(top10_naz))   # Selezioniamo i 10 paesi
+         .then(pl.lit("Top10"))  # Etichettiamoli come "Top10" se fanno parte della lista
+         .otherwise(pl.lit("Rest of the World")) # Etichettiamoli come "Rest of the World" se non fanno parte della lista
+         ).alias("Top10 VS Rest of the World"))  # Chiamiamo la nuova colonna "Top10 VS Rest of the World"
 )
 
 # Nel nuovo dataset, aggiungiamo una colonna per il conteggio delle medaglie vinte, in ogni edizione, dai Top10 e dal resto del mondo
@@ -597,6 +593,7 @@ df_vs = df_vs.with_columns(
 ).with_columns( # Aggiungiamo una nuova colonna per una migliore visualizzazione nel tooltip
     (pl.col("Perc Top10 - Rest of the World").cast(pl.Utf8) + "%").alias("Etichetta")   # Formato (valore) + %
 )
+
 ### Grafico 9
 ## Percentuale di medaglie vinte dai Top10 e dal resto del mondo
 # (Per spiegazione codice vedi "Grafico 4")
@@ -630,14 +627,209 @@ text = alt.Chart(last_points).mark_text(
     color="Top10 VS Rest of the World"
 )
 x_axis_line = alt.Chart(last_points).mark_rule(color="white", strokeWidth=2).encode(
-    x=alt.datum(1896)
+    x=alt.datum(1960)
+)
+y2_axis_line = alt.Chart(last_points).mark_rule(color="white", strokeWidth=2).encode(
+    y=alt.datum(0)
 )
 y_axis_line = alt.Chart(last_points).mark_rule(color="grey", strokeWidth=1, strokeDash=[7,5]).encode(
     y=alt.datum(50)
 )
-chart9 = base + text + x_axis_line + y_axis_line
+chart9 = base + text + x_axis_line + y_axis_line + y2_axis_line
 chart9
 
-### Cose da fare: - stessi grafici dei 6 paesi ma su: top10 - resto del mondo
-#                 - Scrivere l'analisi
+### Creazione dataset
+## Creiamo un nuovo dataset per la rappresentazione dei dati % sulla suddivisione della popolazione
+# Codice e spiegazione uguali df_pop , con la differenza che qui togliamo il filtro relativo ai 6 paesi d'interesse e rinominiamo la Russia e la Gran Bretagna
+df_pop_new = (
+    pl.read_csv("Popolazione_mondiale_1960-2024.csv", skip_rows=4)
+    .unpivot(
+        index=("Country Name"),
+        on=(str(y) for y in range(1960, 2025)), 
+        variable_name="Year",
+        value_name="Population" 
+    )
+    .with_columns( 
+        pl.col("Population").cast(pl.Int64),
+        pl.col("Year").cast(pl.Int32),
+        pl.col("Country Name").replace(("Russian Federation", "United Kingdom"), ("Russia", "Great Britain"))
+    )
+    .sort("Country Name")   
+    .filter(pl.col("Year")%4 == 0
+    )
+)
+
+# Creiamo una variabile che crea una colonna prendendo come dati la riga "World" del dataset (Popolazione mondiale anno per anno) 
+world_df = (
+    df_pop_new.filter(pl.col("Country Name") == "World")    # Selezioniamo nella colonna "Country Name" la variabile "World"
+      .select(  # Selezioniamo le colonne d'interesse
+          pl.col("Year"),
+          pl.col("Population").alias("Pop Tot")
+      )
+)
+
+# Inseriamo la nuova colonna nel nostro dataset
+df_pop_new = df_pop_new.join(world_df, on="Year", how="left")
+
+# Codice e spiegazione uguali df_vs
+df_pop_new = (df_pop_new
+              .with_columns(
+              (pl.when(pl.col("Country Name").is_in(top10_naz))
+              .then(pl.lit("Top10"))
+              .otherwise(pl.lit("Rest of the World")) 
+              ).alias("Top10 VS Rest of the World"))
+              .drop("Country Name").sort("Year", descending=True).filter(pl.col("Top10 VS Rest of the World") == "Top10")
+)
+
+# Sommiamo le popolazioni dei paesi "Top10" e creiamo 2 nuove colonne con le percentuali della popolazione dei Top10 e del resto del mondo
+df_pop_new = (df_pop_new.group_by("Year", "Top10 VS Rest of the World", "Pop Tot")
+        .agg(
+            pl.col("Population").sum().alias("Pop Tot Top10"))
+        .with_columns(
+            ((pl.col("Pop Tot Top10") / pl.col("Pop Tot"))*100).alias("Top10")
+        )
+        .with_columns(
+            (100 - pl.col("Top10")).alias("Rest of the World")
+        ).drop("Pop Tot Top10").sort("Year", descending=True)
+)
+
+# Sistemiamo il nostro dataset in formato long (colonne: "Year", "Top10 VS Rest of the World", "Pop Tot", "Percentage")
+df_pop_new = df_pop_new.unpivot(
+    index=("Year", "Pop Tot"),
+    on=("Top10", "Rest of the World"),
+    variable_name="Top10 VS Rest of the World",
+    value_name="Percentage"
+).sort("Year", descending=True)
+
+### Grafico 10
+## Popolazione percentuale negli anni
+# (Per spiegazione codice vedi "Grafico 4")
+base = alt.Chart(df_pop_new).mark_line(point=True).encode(
+    x=alt.X("Year", title="Anno"),
+    y=alt.Y("Percentage", title="Perc Pop Top10"),
+    color=alt.Color("Top10 VS Rest of the World", title="Legenda:", scale=alt.Scale(range=("orange", "red"))),
+    tooltip=(alt.Tooltip("Year", title="Anno:"),
+             alt.Tooltip("Pop Tot", title="Popolazione Totale:"))
+).properties(
+    title = alt.Title(
+        text="Suddivisione della popolazione mondiale",
+        fontSize=18,
+        )
+).interactive()
+last_points = (
+    df_pop_new.sort("Year")
+    .group_by("Top10 VS Rest of the World")
+    .tail(1)
+)
+text = alt.Chart(last_points).mark_text(
+    align="left",
+    dx=5,
+    size=15
+).encode(
+    x="Year",
+    y="Percentage",
+    text="Top10 VS Rest of the World",
+    color="Top10 VS Rest of the World"
+)
+x_axis_line = alt.Chart(last_points).mark_rule(color="white", strokeWidth=2).encode(
+    x=alt.datum(1960)
+)
+y_axis_line = alt.Chart(last_points).mark_rule(color="grey", strokeWidth=1, strokeDash=[7,5]).encode(
+    y=alt.datum(50)
+)
+y2_axis_line = alt.Chart(last_points).mark_rule(color="white", strokeWidth=2).encode(
+    y=alt.datum(0)
+)
+chart10 = base + text + x_axis_line + y_axis_line + y2_axis_line
+chart10
+
+### Creazione dataset
+
+df_GDP_new = (
+    pl.read_csv("GDP_mondiale_1960-2024.csv", ignore_errors=True)
+    .drop(pl.col("Code" )) 
+    .rename({"Entity": "Country Name", "GDP (constant 2015 US$)" : "GDP"}) 
+    .with_columns((pl.col("GDP") / 1E9).round(2).alias("GDP per bilion"))
+    .sort("Country Name")
+    .filter(pl.col("Year")%4 == 0)
+)
+
+world_df = (
+    df_GDP_new.filter(pl.col("Country Name") == "World")
+      .select(
+          pl.col("Year"),
+          pl.col("GDP per bilion").alias("GDP World per Bilion")
+      )
+)
+df_GDP_new = df_GDP_new.join(world_df, on="Year", how="left").drop("GDP")
+
+df_GDP_new = (df_GDP_new
+              .with_columns(
+              (pl.when(pl.col("Country Name").is_in(top10_naz))   # Selezioniamo i 10 paesi
+              .then(pl.lit("Top10"))  # Etichettiamoli come "Top10" se fanno parte della lista
+              .otherwise(pl.lit("Rest of the World")) # Etichettiamoli come "Rest of the World" se non fanno parte della lista
+              ).alias("Top10 VS Rest of the World"))  # Chiamiamo la nuova colonna "Top10 VS Rest of the World"
+              .drop("Country Name").sort("Year", descending=True).filter(pl.col("Top10 VS Rest of the World") == "Top10")
+)
+
+df_GDP_new = (df_GDP_new.group_by("Year", "Top10 VS Rest of the World", "GDP World per Bilion")
+        .agg(
+            pl.col("GDP per bilion").sum().alias("GDP Tot Top10"))
+        .with_columns(
+            ((pl.col("GDP Tot Top10") / pl.col("GDP World per Bilion"))*100).alias("Top10")
+        )
+        .with_columns(
+            (100 - pl.col("Top10")).alias("Rest of the World")
+        ).sort("Year", descending=True)
+)
+
+df_GDP_new = df_GDP_new.unpivot(
+    index=("Year", "GDP Tot Top10"),
+    on=("Top10", "Rest of the World"),
+    variable_name="Top10 VS Rest of the World",
+    value_name="Percentage"
+).sort("Year", descending=True)
+
+### Grafico 11
+## GDP percentuale negli anni
+# (Per spiegazione codice vedi "Grafico 4")
+base = alt.Chart(df_GDP_new).mark_line(point=True).encode(
+    x=alt.X("Year", title="Anno"),
+    y=alt.Y("Percentage", title="Perc Pop Top10"),
+    color=alt.Color("Top10 VS Rest of the World", title="Legenda:", scale=alt.Scale(range=("orange", "red"))),
+    tooltip=((alt.Tooltip("Year", title="Anno:")),
+             (alt.Tooltip("GDP Tot Top10", title="GDP:")))
+).properties(
+    title = alt.Title(
+        text="Distribuzione del GDP mondiale",
+        fontSize=18,
+        )
+).interactive()
+last_points = (
+    df_GDP_new.sort("Year")
+    .group_by("Top10 VS Rest of the World")
+    .tail(1)
+)
+text = alt.Chart(last_points).mark_text(
+    align="left",
+    dx=5,
+    size=15
+).encode(
+    x="Year",
+    y="Percentage",
+    text="Top10 VS Rest of the World",
+    color="Top10 VS Rest of the World"
+)
+x_axis_line = alt.Chart(last_points).mark_rule(color="white", strokeWidth=2).encode(
+    x=alt.datum(1960)
+)
+y_axis_line = alt.Chart(last_points).mark_rule(color="grey", strokeWidth=1, strokeDash=[7,5]).encode(
+    y=alt.datum(50)
+)
+y2_axis_line = alt.Chart(last_points).mark_rule(color="white", strokeWidth=2).encode(
+    y=alt.datum(0)
+)
+chart12 = base + text + x_axis_line + y_axis_line + y2_axis_line
+chart12
+### Cose da fare: - Scrivere l'analisi
 #                 - Dettagli grafici (es. alcuni titoli dei grafici sono buggati --> usa st.markdown() o st.subheader())

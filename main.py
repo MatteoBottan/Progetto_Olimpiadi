@@ -3,8 +3,70 @@ import polars as pl
 import altair as alt
 
 st.set_page_config(page_title="Olimpiadi", page_icon="Olimpiade.png", layout="wide")
+
+
+
+
+
+
+#######################################################################################################################################
+### Titolo
 st.title(":red[ANALISI DELL'ANDAMENTO OLIMPICO E IL LEGAME CON FATTORI ECONOMICI E DEMOGRAFICI]")
-st.header("***:orange[Top 10 del medagliere olimpico per edizione]***")
+
+## Introduzione
+# Formattiamo il testo con HTML e CSS
+st.markdown("""
+            <style>
+            .box {
+            border: 1px solid;
+            border-color: orange;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 16px;
+            }
+            .box a {
+                text-decoration: none;
+            }
+            </style>
+""", unsafe_allow_html=True) # Abilitiamo l'HTML per formattare il testo
+
+# Introduzione e indice
+st.markdown("""
+            <div class="box">
+
+            In questa breve analisi, andremo a esaminare **<a style="color: sandybrown">se il medagliere olimpico è influenzato da fattori economici e demografici</a>**, 
+            come il **<a style="color: sandybrown">GDP</a>** e la **<a style="color: sandybrown">popolazione</a>** di un paese e quindi, se è possibile capire lo **<a style="color: sandybrown">stato di salute di un paese</a>** attraverso i suoi **<a style="color: sandybrown">risultati olimpici</a>**.\n
+            
+            Per fare ciò, analizzeremo i dati delle **<a style="color:sandybrown">Olimpiadi</a>** dal **<a style="color:sandybrown">1896</a>** al **<a style="color:sandybrown">2024</a>**, confrontando le medaglie vinte da alcuni paesi con il loro **<a style="color:sandybrown">GDP</a>** e la loro **<a style="color:sandybrown">popolazione</a>**.<br>
+            
+            **<a style="color: red">L'analisi è suddivisa in 4 parti principali</a>**:
+            1. **<a href="#top-10-del-medagliere-olimpico-per-edizione" style="color:orange">Top 10 del medagliere olimpico per edizione</a>**: Analizzeremo il **medagliere olimpico per ogni edizione**, mostrando i **primi 10 paesi** per numero di **medaglie vinte**.<br>
+            2. **<a href="#focus-su-usa-cina-gran-bretagna-australia-brasile-e-kenya" style="color:orange">Focus su USA, Cina, Gran Bretagna, Australia, Brasile e Kenya</a>**: Porteremo il **focus su 6 paesi**, analizzando l'**andamento olimpico**, **demografico** ed economico**.<br>
+            3. **<a style="color:orange">Intrecciamo i dati</a>**: Uniremo i dati per vedere l'**efficienza olimpica** in relazione alla **popolazione** e al **GDP** di ogni paese.<br>
+            4. **<a href="#top10-vs-resto-del-mondo" style="color:orange">Top10 VS Resto del Mondo</a>**: Allargheremo il **focus ai primi 10 paesi** per medaglie vinte, confrontandoli con il **resto del mondo**.<br>
+            ***:grey[Nota: in caso di bug grafici, riaggiornare la pagina]***
+            </div>
+            <br>
+""",unsafe_allow_html=True) # Abilitiamo l'HTML per formattare il testo
+
+#######################################################################################################################################
+
+
+
+
+
+
+#######################################################################################################################################
+### Top 10 del medagliere olimpico per edizione
+st.header("***:orange[Top 10 del medagliere olimpico per edizione]***", divider="red")
+st.markdown("""
+            <div class="box">
+
+            In questa sezione, oltre fare delle **<a style="color:sandybrown">prime analisi</a>**, esamineremo anche **<a style="color:sandybrown">vari tipi di indice</a>**: uno più assoluto,
+            come il **<a style="color:sandybrown">numero totale di medaglie vinte da ogni paese</a>**, uno più meritocratico, come il **<a style="color:sandybrown">punteggio totale delle medaglie vinte</a>**,
+            infine, uno più relativo, come la **<a style="color:sandybrown">percentuale di medaglie vinte da ogni paese</a>**.
+            </div>
+""", unsafe_allow_html=True) # Abilitiamo l'HTML per formattare il testo
 
 ### Dataset "Country_Medals.csv"
 ## Preprocessing
@@ -13,7 +75,7 @@ df_olimpiadi = (
     # Leggo il file csv
     pl.read_csv("Country_Medals.csv")   # Leggiamo il file .csv
     .rename({"Country_Name": "Country Name"})   # Rinomiamo per semplicità la colonna "Country_Name" in "Country Name"
-    #.drop("Country_Code", "Host_city", "Host_country")  # Eliminiamo le colonne che non ci servono
+    .drop("Country_Code", "Host_city", "Host_country")  # Eliminiamo le colonne che non ci servono
     .sort(pl.col("Year"))   # Riordiniamo il dataset per anno, in ordine crescente 
     # Creiamo 4 nuove colonne: - "Total Medals" calcola il conteggio delle medaglie di ogni nazione, per ogni edizione
     #                          - "Gold Score" serve per la visualizzazione grafica del punteggio degli ori
@@ -23,7 +85,7 @@ df_olimpiadi = (
     .with_columns((pl.col("Gold") + pl.col("Silver") + pl.col("Bronze")).alias("Total Medals"),
                   (3*pl.col("Gold")).alias("Gold Score"),
                   (2*pl.col("Silver")).alias("Silver Score"),
-                  (3*pl.col("Gold") + 2*pl.col("Silver") + pl.col("Bronze")).alias("Medals Score"),
+                  (4*pl.col("Gold") + 2*pl.col("Silver") + pl.col("Bronze")).alias("Medals Score"),
                   
                   # Per semplicità e necessità, rinomianiamo certe nazioni con il nome attuale
                   (pl.col("Country Name").replace(("Republic of China", "Soviet Union", "ROC", "Unified Team", "United Team of Germany"),
@@ -44,7 +106,13 @@ df_olimpiadi = df_olimpiadi.join(
 
 ## Slider anni
 anni = df_olimpiadi.select("Year").unique().sort("Year").to_series().to_list() # Trasformiamo la colonna "Year" in una lista (senza doppioni)
-anno_selez = st.slider("**:grey[Seleziona anno]**", min_value=min(anni), max_value=max(anni), step=4)  # Creiamo uno slider con step di 4
+anno_selez = st.slider(
+    help="Edizioni 1916, 1940, 1944, non disputate a causa delle guerre mondiali",
+    label="**:grey[Seleziona anno]**",    # Titolo
+    min_value=min(anni),    # Valore di partenza
+    max_value=max(anni),    # Valore finale
+    step=4  # Step ogni 4 anni
+)  
 
 # Aggiungiamo un "if" per le edizioni non disputate
 edizioni_non_disputate = [1916, 1940, 1944] # Creiamo una lista con gli anni delle edizioni non disputate
@@ -108,9 +176,9 @@ else:   # Se non viene selezionato un anno appartenente alla lista delle edizion
                 alt.Tooltip("Bronze", title="Punteggio Bronzi:"))
     ).properties(
         title = alt.Title(  # Configuriamo il titolo
-            text=f"Punteggio totale di medaglie vinte - Anno: {anno_selez}",    # Creiamo il titolo
+            text=f"Punteggio totale delle medaglie vinte - Anno: {anno_selez}",    # Creiamo il titolo
             fontSize=18,
-            subtitle="Punteggio: Oro - 3pt; Argento - 2pt; Bronzo - 1pt", # Creiamo il sottotitolo
+            subtitle="Punteggio: Oro - 4pt; Argento - 2pt; Bronzo - 1pt", # Creiamo il sottotitolo
             subtitleColor="gray",   # Colore sottotitolo
             subtitleFontStyle="italic"  # Stile sottotitolo
         ),
@@ -163,19 +231,62 @@ else:   # Se non viene selezionato un anno appartenente alla lista delle edizion
     st.markdown(f"**Distribuzione percentuale delle medaglie - Anno: {anno_selez}**")   # Inseriamo il titolo
     chart3
 
+    st.markdown("""
+                <div class="box">
+
+                A differenza del **<a style="color: sandybrown">regolamento del medagliere olimpico ufficiale</a>**, dove si priorizza il **<a style="color: sandybrown">valore della medaglia</a>** 
+                (es. 2024: Gran Bretagna 65 medaglie con 14 ori; Giappone 45 medaglie con 20 ori; Classifica finale: Giappone 3°, Gran Bretagna 7°),
+                il **<a style="color: sandybrown">primo grafico</a>** utilizza un indice puramente assoluto, dove si tiene conto solo del **<a style="color: sandybrown">numero di medaglie vinte</a>** da ogni paese.
+                Il **<a style="color: sandybrown">secondo grafico</a>**, invece, utlizza un indice più meritocratico, dove si tiene conto del **<a style="color: sandybrown">valore delle medaglie vinte</a>** da ogni paese.
+                Il **<a style="color: sandybrown">terzo grafico</a>**, infine, utilizza un indice puramente relativo, dove si tiene conto della **<a style="color: sandybrown">percentuale di medaglie vinte</a>** da ogni paese.\n
+                Da questi primi 3 grafici possiamo già notare **<a style="color: red">diversi trend</a>** interessanti:
+                - **<a style="color: orange">La costante dominazione degli Stati Uniti</a>**
+                - **<a style="color: orange">La crescita della Cina</a>** (e in generale dei **paesi asiatici**), dal **1988** in poi 
+                - **<a style="color: orange">Il periodo della guerra fredda</a>**, dove la **Russia** (all'epoca **Unione Sovietica**) e gli **Stati Uniti** si contendevano il primato olimpico
+                - **<a style="color: orange">Il periodo nazi-fascita</a>**, dove l'**Italia** (picco nel 1932) e la **Germania** (picco nel 1936) hanno ottenuto i loro migliori posizionamenti olimpici
+                - **<a style="color: orange">I picchi di performance dei paesi ospitanti</a>** (es. **Australia 2000**, **Cina 2008**, **Gran Bretagna 2012**, **Giappone 2020** etc...)
+                - **<a style="color: orange">Le due germanie che seguono lo stesso trend olimpico della Russia e degli Stati Uniti</a>** (Edizioni 1964-1988)
+                - **<a style="color: orange">La maggiore distribuzione delle medaglie</a>** a partire dalla fine della guerra fredda\n
+                Già da questi primi grafici, quindi, possiamo vedere come **<a style="color: sandybrown">l'andamento olimpico dei paesi rappresenti un buon indicatore dello stato 
+                politico, sociale e culturale del mondo</a>**.
+                </div>
+                <br>
+    """, unsafe_allow_html=True) # Abilitiamo l'HTML per formattare il testo
+#######################################################################################################################################
+
+
+
+
+
+
 #######################################################################################################################################
 ### Focus su USA, Cina, Italia, Australia, Brasile e Kenya
-st.header("***:orange[Focus su USA, Cina, Italia, Australia, Brasile e Kenya]***")
+st.header("***:orange[Focus su USA, Cina, Gran Bretagna, Australia, Brasile e Kenya]***", divider="red")
+st.markdown("""
+            <div class="box">
+
+            In questa sezione, ci concentreremo su i **<a style="color:sandybrown">6 paesi più rappresentativi (a livello olimpico) di ogni continente</a>**, per provare a 
+            capire se esiste un **<a style="color:sandybrown">legame</a>** tra il loro **<a style="color:sandybrown">andamento olimpico</a>** e i **<a style="color:sandybrown">fattori economici</a>** e **<a style="color:sandybrown">demografici</a>**.<br>
+            Analizzeremo quindi la **<a style="color:sandybrown">distribuzione delle medaglie vinte</a>** da questi paesi, la loro **<a style="color:sandybrown">crescita demografica</a>** e la loro **<a style="color:sandybrown">crescita economica</a>**.
+            </div>
+""", unsafe_allow_html=True) # Abilitiamo l'HTML per formattare il testo
 
 ## Filtriamo le 6 nazioni d'interesse
-nazioni = ["Italy", "United States", "Brazil", "Kenya", "Australia", "China"]   # Creiamo una lista con i nomi delle nazioni che ci interessano
+nazioni = ["United States", "China", "Great Britain", "Australia", "Brazil", "Kenya"]   # Creiamo una lista con i nomi delle nazioni che ci interessano
 naz_selez = st.multiselect(
-    "Seleziona i paesi da visualizzare",
+    "**:grey[Seleziona i paesi da visualizzare]**",
     options=nazioni,
     default=nazioni
 )
+
 # Creiamo un nuovo dataset "df_filtered" contenente solo i valori delle nazioni scelte
-df_filtered = df_olimpiadi.filter(pl.col("Country Name").is_in(naz_selez))
+df_filtered = (df_olimpiadi
+               .filter(pl.col("Country Name").is_in(naz_selez))
+               .filter(pl.col("Year") >= 1960)  # Prendiamo solo gli anni dal 1960 in poi per allinearci con gli altri dataset
+               .with_columns(   # Ricreaiamo la colonna "Etichetta" per le etichette del grafico
+               (pl.col("Perc Medals Share").cast(pl.Utf8) + "%").alias("Etichetta")
+               )
+)
 
 ### Grafico 4
 ## Serie storica del punteggio totale di medaglie vinte (punti: oro - 3, argento - 2, bronzo - 1)
@@ -188,17 +299,12 @@ base = alt.Chart(df_filtered).mark_line(point=True).encode(
     color=alt.Color("Country Name", title="Nazione"),
     tooltip=(alt.Tooltip("Country Name", title="Paese:"),
              alt.Tooltip("Year", title="Anno:"),
-             alt.Tooltip("Perc Medals Share", title="Punteggio Totale:"),
-             alt.Tooltip("Gold Score", title="Punteggio Ori:"),
-             alt.Tooltip("Silver Score", title="Punteggio Argenti:"),
-             alt.Tooltip("Bronze", title="Punteggio Bronzi:"))
+             alt.Tooltip("Total Medals", title="Medaglie vinte:"),
+             alt.Tooltip("Total Medals per Year", title="Medaglie totali:"),
+             alt.Tooltip("Etichetta", title="(%) di medaglie sul totale:"))
 ).properties(
     title = alt.Title(
-        text="Punteggio totale di medaglie vinte",
-        fontSize=18,
-        subtitle="Punteggio: Oro - 3pt; Argento - 2pt; Bronzo - 1pt",
-        subtitleColor="gray",
-        subtitleFontStyle="italic"
+        text="Distribuzione delle medaglie vinte"
     )
 ).interactive() # Attiviamo l'interazione (ci si può spostare nel grafico trascinando il mouse)
 
@@ -223,7 +329,7 @@ text = alt.Chart(last_points).mark_text(    # Grazie alla variabile "last_points
 
 # Disegniamo 2 linee come riferimento agli assi
 x_axis_line = alt.Chart(last_points).mark_rule(color="white", strokeWidth=2).encode(
-    x=alt.datum(1896)
+    x=alt.datum(1960)
 )
 y_axis_line = alt.Chart(last_points).mark_rule(color="white", strokeWidth=2).encode(
     y=alt.datum(0)
@@ -232,6 +338,35 @@ y_axis_line = alt.Chart(last_points).mark_rule(color="white", strokeWidth=2).enc
 # Sovrapponiamo la base, le etichette e i due assi
 chart4 = base + text + x_axis_line + y_axis_line
 st.altair_chart(chart4, use_container_width=True)   # Stampiamo il grafico a video
+
+st.markdown("""
+            <div class="box">
+
+            **<a style="color: red">Selezionando tutti i paesi</a>**, notiamo come dal **<a style="color:sandybrown">1988</a>** in poi, la **<a style="color:sandybrown">distribuzione delle medaglie</a>** sia molto più **<a style="color:sandybrown">equilibrata</a>**, questo è dovuto principalmente a **<a style="color:sandybrown">4 fattori</a>**:
+            
+            - **<a style="color: orange">La fine della guerra fredda</a>**: durante questo periodo **Russia** e **USA** dominavano le olimpiadi, spesso anche con boicottaggi (vedi **Mosca 1980** e **Los Angeles 1984**)
+            - **<a style="color: orange">I maggiori investimenti nello sport da parte dei paesi asiatici</a>**: **Cina**, **Giappone**, **Corea del Sud** etc... investirono molto nello sport 
+            - **<a style="color: orange">La globalizzazione dello sport</a>**: la diffusione delle tecnologie, metodi di allenamento e molto altro, hanno migliorato le performance di tutti i paesi, non solo quelli più ricchi
+            - **<a style="color: orange">L'aumento del numero di medaglie complessivo</a>**: l'aumento del numero di medaglie (es. **1988: 739; 2024: 1044**) ha complicato la dominazione di pochi paesi
+            </div>
+            <br>
+""", unsafe_allow_html=True) # Abilitiamo l'HTML per formattare il testo
+
+st.markdown("""
+            <div class="box">
+
+            **<a style="color: red">Selezionando i singoli paesi</a>**, invece, possiamo **<a style="color:sandybrown">notare</a>** come:
+            
+            - <a style="color: orange"> **Stati Uniti**</a>: dopo il **calo** del **13&#37;** dal **1984** al **1988** **<a style="color: sandybrown">(fine guerra fredda)</a>**, si sono **stabilizzati** sul **12&#37;** circa **<a style="color: sandybrown">(concorrenza globale)</a>**
+            - <a style="color: orange">**Cina**</a>: **trend in costante crescita**, specialmente dal **1988** in poi **<a style="color: sandybrown">(enormi investimenti nello sport)</a>**, con un picco del **10&#37;** circa nel **2008** **<a style="color: sandybrown">(paese ospitante)</a>**
+            - <a style="color: orange">**Gran Bretagna**</a>: dopo un **calo** dal **1984** al **1996** del **4&#37;** circa **<a style="color: sandybrown">(mancanza di fondi e infrastrutture)</a>**, il **trend è in costante crescita** **<a style="color: sandybrown">(grossi investimenti in vista di Londra 2012)</a>**, con un picco del **7&#37;** circa nel **2012** **<a style="color: sandybrown">(paese ospitante)</a>**
+            - <a style="color: orange">**Australia**</a>: **trend altalenante**; dal **1988** al **2000** il trend è in crescita **<a style="color: sandybrown">(grossi investimenti nello sport in vista di Sydney 2000)</a>**, con un picco del **6&#37;** circa nel **2000** **<a style="color: sandybrown">(paese ospitante)</a>**.
+            Successivamente, ha avuto una **fase di calo** dal **2000** al **2016** **<a style="color: sandybrown">(calo investimenti nel 2008 e fine "generazione d'oro")</a>**, per poi riprendersi fino ad oggi **<a style="color: sandybrown">(aumento investimenti in vista di Brisbane 2032)</a>**, dove ha registrato un **5&#37;** circa a Parigi 2024 
+            - <a style="color: orange">**Brasile**</a>: **trend in leggero aumento**, specialmente dal **2004** in poi **<a style="color: sandybrown">(investimenti in vista di Rio 2016)</a>**, con un picco del **2&#37;** circa nel **2016** **<a style="color: sandybrown">(paese ospitante)</a>**
+            - <a style="color: orange">**Kenya**</a>: **trend costante**; non sembra essere influenzata da fattori esterni, questo dovuto dal fatto che ha un andamento olimpico molto "specializzato" **<a style="color: sandybrown">(costante successo nelle corse di resistenza)</a>**
+            </div>
+            <br>
+""", unsafe_allow_html=True) # Abilitiamo l'HTML per formattare il testo
 
 ### Dataset "Popolazione_mondiale_1960-2024.csv"
 ## Preprocessing
@@ -245,7 +380,8 @@ df_pop = (
     )
     .with_columns(  # Definiamo il tipo di dato delle colonne "Population" e "Year"
         pl.col("Population").cast(pl.Int64),    # I valori della popolazione sono grandi, quindi usiamo un Int64
-        pl.col("Year").cast(pl.Int32)   # I valori degli anni sono piccoli, quindi usiamo un Int32
+        pl.col("Year").cast(pl.Int32),   # I valori degli anni sono piccoli, quindi usiamo un Int32
+        (pl.col("Country Name").replace("United Kingdom", "Great Britain"))   # Rinominiamo la colonna "Country Name" per semplificare i valori
     )
     .sort("Country Name")   # Riordiniamo il dataset in ordine alfabetico 
     .filter(pl.col("Country Name").is_in(naz_selez),  # Riduciamo il dataset alle nazioni che ci interessano
@@ -284,7 +420,7 @@ base = alt.Chart(df_pop).mark_line(point=True).encode(
              alt.Tooltip("Population", title="Popolazione:"),
              alt.Tooltip("Etichetta", title="Crescita (%) rispetto al 1960:"))
 ).properties(
-    title=alt.Title("Crescita demografica percentuale rispetto al 1960",
+    title=alt.Title("Andamento demografico percentuale rispetto al 1960",
                     fontSize=18,
     ),
     height=450,
@@ -332,6 +468,13 @@ chart5_2 = alt.Chart(df_pop).mark_area(point=True).encode(
 # Stampiamo a video i 2 grafici, uno a fianco all'altro
 chart5 | chart5_2
 
+st.markdown("""
+            <div class="box">
+            
+            
+            </div>
+""", unsafe_allow_html=True) # Abilitiamo l'HTML per formattare il testo
+
 ### Dataset "GDP_mondiale_1960-2024.csv"
 ## Preprocessing
 # Creiamo il dataset "df_GDP" e lo sistemiamo
@@ -339,7 +482,9 @@ df_GDP = (
     pl.read_csv("GDP_mondiale_1960-2024.csv", ignore_errors=True)   # Leggiamo il file .csv (ignoriamo gli errori, inutili ai fini della realizzazione del progetto)
     .drop(pl.col("Code"))   # Elimianiamo la colonne inutile
     .rename({"Entity": "Country Name", "GDP (constant 2015 US$)" : "GDP"})  # Rinominiamo le colonne "Entity" e "GDP (constant 2015 US$)" per semplicità
-    .with_columns((pl.col("GDP") / 1E9).round(2).alias("GDP per bilion"))   # Creiamo una nuova colonna per semplificare i valori dei vari GDP
+    .with_columns(
+        (pl.col("GDP") / 1E9).round(2).alias("GDP per bilion"),
+        (pl.col("Country Name").replace("United Kingdom", "Great Britain")))   # Creiamo una nuova colonna per semplificare i valori dei vari GDP
     .sort("Country Name")   # Riordiniamo il dataset in ordine alfabetico
     .filter(pl.col("Country Name").is_in(naz_selez),  # Riduciamo il dataset alle nazioni che ci interessano
             pl.col("Year")%4 == 0   # Prendiamo solo gli anni delle edizioni (sono divisibili per 4, quindi è semplice selezionarli)
@@ -404,6 +549,11 @@ y_axis_line = alt.Chart(last_points).mark_rule(color="white", strokeWidth=2).enc
 )
 chart6 = base + text + x_axis_line + y_axis_line
 chart6
+#######################################################################################################################################
+
+
+
+
 
 
 #######################################################################################################################################
@@ -436,7 +586,7 @@ df_final = df_temp.join(df_GDP, on=["Country Name", "Year"], how="inner")
 # Eliminiamo le colonne inutili
 df_final = (
     df_final
-    .drop("Popolaz 1960", "GDP 1960", "Perc Growth Base", "Perc Growth GDP Base", "GDP per bilion")
+    .drop("Popolaz 1960", "GDP 1960", "Perc Growth Base", "Perc Growth GDP Base", "GDP per bilion", "Etichetta", "Etichetta_right")
 )
 
 # Aggiungo 2 nuove colonne: "Medals per Milion of Abitants" e "Medals per 100B of GDP"
@@ -449,7 +599,7 @@ df_final = (
     )
 )
 
-# df_final  # (Togliere il commento per vedere il nuovo dataset)
+#df_final  # (Togliere il commento per vedere il nuovo dataset)
 
 ### Grafico 7
 ## Percentuale di medaglie vinte ogni milione di abitanti
@@ -560,6 +710,12 @@ y_axis_line = alt.Chart(last_points).mark_rule(color="white", strokeWidth=2).enc
 )
 chart8 = base + text + x_axis_line + y_axis_line
 chart8
+#######################################################################################################################################
+
+
+
+
+
 
 #######################################################################################################################################
 ### Top10 VS Resto del Mondo
@@ -607,7 +763,7 @@ base = alt.Chart(df_vs).mark_line(point=True).encode(
              alt.Tooltip("Etichetta", title="(%) di medaglie vinte:"))
 ).properties(
     title = alt.Title(
-        text="Percentuale di medaglie vinte dai Top10 e dal Resto del Mondo",
+        text="Distribuzione delle medaglie vinte",
         fontSize=18,
         )
 ).interactive()
@@ -686,10 +842,10 @@ df_pop_new = (df_pop_new.group_by("Year", "Top10 VS Rest of the World", "Pop Tot
         .agg(
             pl.col("Population").sum().alias("Pop Tot Top10"))
         .with_columns(
-            ((pl.col("Pop Tot Top10") / pl.col("Pop Tot"))*100).alias("Top10")
+            ((pl.col("Pop Tot Top10") / pl.col("Pop Tot"))*100).round(2).alias("Top10")
         )
         .with_columns(
-            (100 - pl.col("Top10")).alias("Rest of the World")
+            (100 - pl.col("Top10")).alias("Rest of the World").round(2)
         ).drop("Pop Tot Top10").sort("Year", descending=True)
 )
 
@@ -699,7 +855,9 @@ df_pop_new = df_pop_new.unpivot(
     on=("Top10", "Rest of the World"),
     variable_name="Top10 VS Rest of the World",
     value_name="Percentage"
-).sort("Year", descending=True)
+).sort("Year", descending=True).with_columns( 
+    (pl.col("Percentage").cast(pl.Utf8) + "%").alias("Etichetta")  
+)
 
 ### Grafico 10
 ## Popolazione percentuale negli anni
@@ -709,7 +867,8 @@ base = alt.Chart(df_pop_new).mark_line(point=True).encode(
     y=alt.Y("Percentage", title="Perc Pop Top10"),
     color=alt.Color("Top10 VS Rest of the World", title="Legenda:", scale=alt.Scale(range=("orange", "red"))),
     tooltip=(alt.Tooltip("Year", title="Anno:"),
-             alt.Tooltip("Pop Tot", title="Popolazione Totale:"))
+             alt.Tooltip("Pop Tot", title="Popolazione totale:"),
+             alt.Tooltip("Etichetta", title="(%) Popolazione:"))
 ).properties(
     title = alt.Title(
         text="Suddivisione della popolazione mondiale",
@@ -776,19 +935,21 @@ df_GDP_new = (df_GDP_new.group_by("Year", "Top10 VS Rest of the World", "GDP Wor
         .agg(
             pl.col("GDP per bilion").sum().alias("GDP Tot Top10"))
         .with_columns(
-            ((pl.col("GDP Tot Top10") / pl.col("GDP World per Bilion"))*100).alias("Top10")
+            ((pl.col("GDP Tot Top10") / pl.col("GDP World per Bilion"))*100).round(2).alias("Top10")
         )
         .with_columns(
-            (100 - pl.col("Top10")).alias("Rest of the World")
+            (100 - pl.col("Top10")).alias("Rest of the World").round(2)
         ).sort("Year", descending=True)
 )
 
 df_GDP_new = df_GDP_new.unpivot(
-    index=("Year", "GDP Tot Top10"),
+    index=("Year", "GDP Tot Top10", "GDP World per Bilion"),
     on=("Top10", "Rest of the World"),
     variable_name="Top10 VS Rest of the World",
     value_name="Percentage"
-).sort("Year", descending=True)
+).sort("Year", descending=True).with_columns( 
+    (pl.col("Percentage").cast(pl.Utf8) + "%").alias("Etichetta")
+)
 
 ### Grafico 11
 ## GDP percentuale negli anni
@@ -798,7 +959,8 @@ base = alt.Chart(df_GDP_new).mark_line(point=True).encode(
     y=alt.Y("Percentage", title="Perc Pop Top10"),
     color=alt.Color("Top10 VS Rest of the World", title="Legenda:", scale=alt.Scale(range=("orange", "red"))),
     tooltip=((alt.Tooltip("Year", title="Anno:")),
-             (alt.Tooltip("GDP Tot Top10", title="GDP:")))
+             (alt.Tooltip("GDP World per Bilion", title="GDP Totale (in miliardi di $):")),
+             (alt.Tooltip("Etichetta", title="(%) GDP:")))
 ).properties(
     title = alt.Title(
         text="Distribuzione del GDP mondiale",
@@ -831,5 +993,4 @@ y2_axis_line = alt.Chart(last_points).mark_rule(color="white", strokeWidth=2).en
 )
 chart12 = base + text + x_axis_line + y_axis_line + y2_axis_line
 chart12
-### Cose da fare: - Scrivere l'analisi
-#                 - Dettagli grafici (es. alcuni titoli dei grafici sono buggati --> usa st.markdown() o st.subheader())
+#######################################################################################################################################

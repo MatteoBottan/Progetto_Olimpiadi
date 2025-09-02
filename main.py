@@ -201,7 +201,7 @@ else:   # Se non viene selezionato un anno appartenente alla lista delle edizion
     chart | chart2
 
     ### Grafico 3
-    ## Dominazione (% di medaglie guadagnate sul totale)
+    ## Dominazione (% di medaglie vinte sul totale)
     # Creiamo delle colonne che serviranno per la personalizzazione delle etichette
     anno_filt = anno_filt.with_columns(
     (pl.col("Country Name") + "\n" + pl.col("Perc Medals Share").cast(pl.Utf8) + "%").alias("Etichetta")    # Etichetta formato "(paese) (%)"
@@ -248,8 +248,7 @@ else:   # Se non viene selezionato un anno appartenente alla lista delle edizion
                 - **<a style="color: orange">I picchi di performance dei paesi ospitanti</a>** (es. **Australia 2000**, **Cina 2008**, **Gran Bretagna 2012**, **Giappone 2020** etc...).
                 - **<a style="color: orange">Le due germanie che seguono lo stesso trend olimpico della Russia e degli Stati Uniti</a>** (Edizioni 1964-1988).
                 - **<a style="color: orange">La maggiore distribuzione delle medaglie</a>** a partire dalla fine della guerra fredda.\n
-                Già da questi primi grafici, quindi, possiamo vedere come **<a style="color: sandybrown">l'andamento olimpico dei paesi rappresenti un buon indicatore dello stato. 
-                politico, sociale e culturale del mondo</a>**.
+                Già da questi primi grafici, quindi, possiamo vedere come **<a style="color: sandybrown">l'andamento olimpico dei paesi rappresenti un buon indicatore dello stato politico, sociale e culturale del mondo</a>**.
                 </div>
                 <br>
     """, unsafe_allow_html=True) # Abilitiamo l'HTML per formattare il testo
@@ -740,7 +739,7 @@ chart8
 st.markdown("""
             <div class="box">
 
-            **<a style="color: red">Il primo grafico</a>** ci fa notare ancora meglio gli **<a style="color:sandybrown">andamenti olimpici</a>** (specialmente di **Australia** e **Gran Bretagna**) descritti nel capitolo **<a href="#focus-su-usa-cina-gran-bretagna-australia-brasile-e-kenya" style="color:sandybrown">Focus su USA, Cina, Gran Bretagna, Australia, Brasile e Kenya"</a>**,
+            **<a style="color: red">Il primo grafico</a>** ci fa notare ancora meglio gli **<a style="color:sandybrown">andamenti olimpici</a>** (specialmente di **Australia** e **Gran Bretagna**) descritti nel capitolo **<a href="#focus-su-usa-cina-gran-bretagna-australia-brasile-e-kenya" style="color:sandybrown">Focus su USA, Cina, Gran Bretagna, Australia, Brasile e Kenya</a>**,
             nella sezione **"Singoli paesi"</a>**, dove analizziamo i vari trend.\n
 
             Vediamo infatti, come il **<a style="color:sandybrown">trend dell'Australia sia molto altalenante</a>**, dovuto a **<a style="color:sandybrown">cali di investimenti</a>** in certi periodi,
@@ -748,7 +747,7 @@ st.markdown("""
             a cavallo degli **<a style="color:sandybrown">anni '80 e '90</a>**, sia in **<a style="color:sandybrown">costante crescita</a>** ed infine, un'ulteriore conferma dell'**<a style="color:sandybrown">indipendenza da fattori demografici ed economici da parte del Kenya</a>**.\n
 
             Concludiamo dicendo che questo grafico bisogna prenderlo con cautela: **<a style="color:sandybrown">è molto utile se utilizzato con paesi con un numero di abitanti simile</a>** (es. **Australia** - **Gran Bretagna** - **Kenya**, oppure **USA** - **Brasile**),
-            altrimenti diventa totalmente inutile;  questo perché il **<a style="color:sandybrown">numero di atleti in gara non è direttamente proporzionale al numero di abitanti</a>**, ma segue **<a style="color:sandybrown">vari criteri</a>**
+            altrimenti diventa totalmente inutile;  questo perché il **<a style="color:sandybrown">numero di atleti in gara segue vari criteri</a>**
             come: **<a style="color:sandybrown">qualificazioni sportive, budget e logistica del comitato olimpico del paese, politica sportiva interna etc...</a>** E' chiaro quindi che **<a style="color:sandybrown">nazioni appartenenti ad una stessa 
             fascia demografica</a>** nella, maggior parte dei casi, **<a style="color:sandybrown">abbiano un numero di atleti in gara simile</a>** e che quindi in quel caso si possano fare dei **<a style="color:sandybrown">confronti e delle analisi corrette</a>**.\n
             
@@ -865,7 +864,7 @@ st.markdown("""
             **<a style="color:red">Il grafico</a>** ci mostra in maniera ancora più evidente quanto detto in precedenza, ovvero **<a style="color:sandybrown">l'enorme differenza tra il periodo della guerra fredda</a>** (**1947** - **1991**)
             e **<a style="color:sandybrown">il periodo dopo la sua fine</a>** (**1991** - **presente**). **<a style="color:sandybrown">Dopo il 1988</a>** notiamo come i **<a style="color:sandybrown">Top10 abbiano perso un 15&#37; circa</a>**, e questo nonostante l'enorme aumento
             del numero di medaglie da parte della Cina e del Giappone, altrimenti avremmo visto un cambiamento ancor più grande.\n
-            Infine vediamo come **<a style="color:sandybrown">dal 2012 il "Resto del Mondo"</a>** abbia un **<a style="color:sandybrown">trend in leggere crescita</a>**, con un risultato nell'ultima edizione disputata (**Parigi 2024*) del **<a style="color:sandybrown">48,66&#37;</a>**, il più alto registrato dal 1948!
+            Infine vediamo come **<a style="color:sandybrown">dal 2012 il "Resto del Mondo"</a>** abbia un **<a style="color:sandybrown">trend in leggere crescita</a>**, con un risultato nell'ultima edizione disputata (**Parigi 2024**) del **<a style="color:sandybrown">48,66&#37;</a>**, il più alto registrato dal 1948!
             **<a style="color:sandybrown">La prossima edizione</a>**, quindi, potrebbe essere quella del **<a style="color:sandybrown">sorpasso da parte del "Resto del Mondo"<a/>**.
             </div> 
 """, unsafe_allow_html=True) # Abilitiamo l'HTML per formattare il testo
@@ -983,8 +982,8 @@ chart10 = base + text + x_axis_line + y_axis_line + y2_axis_line
 chart10
 
 ### Creazione dataset
-
-
+## Creiamo un nuovo dataset per la rappresentazione dei dati % sulla suddivisione del GDP
+# Codice e spiegazione uguali df_GDP , con la differenza che qui togliamo il filtro relativo ai 6 paesi d'interesse e suddividiamo i paesi nelle 2 macroaree
 df_GDP_new = (
     pl.read_csv("GDP_mondiale_1960-2024.csv", ignore_errors=True)
     .drop(pl.col("Code" )) 

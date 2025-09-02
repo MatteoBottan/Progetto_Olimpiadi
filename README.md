@@ -1,6 +1,6 @@
 ### Analisi dell'andamento olimpico e il legame con fattori economici e demografici
 ## Descrizione del progetto
-Con questo progetto vorrei andare ad analizzare l'evoluzione dell'andamento olimpico e il suo legame con fattori demografici ed economici (GDP). Più in particolare, vorrei esaminare questo legame concentrandomi sui 6 paesi più rappresentativi di ogni continente:
+Con questo progetto vorrei andare ad analizzare l'evoluzione dell'andamento olimpico e il suo legame con fattori demografici ed economici (GDP). Più in particolare, vorrei esaminare questo legame concentrandomi sui 6 paesi più rappresentativi (a livello olimpico) di ogni continente:
 
 I 6 paesi sono:
 - Nord America: USA
@@ -10,13 +10,18 @@ I 6 paesi sono:
 - Africa: Kenya
 - Oceania: Australia
 
+Inoltre, siccome i risultati non erano soddisfacenti, ho deciso di allargare il focus a due macrocategorie: 
+- I primi 10 paesi della classifica complessiva per numero di medaglie: USA, Cina, Russia, Francia, Italia, Gran Bretagna, Germania (Germania dell'Est e Germania dell'Ovest nel periodo di divisione), Giappone, Australia e Ungheria.
+- Il resto del mondo, dove i principali paesi sono: Paesi Bassi, Canada, Corea del Sud, Spagna, Polonia etc...
+
 ## Struttura del progetto
 La cartella principale del progetto è strutturata in questo modo:
 - "main.py" --> script principale per visualizzare l'analisi con Streamlit
-- "Country_Medals.csv", "GDP_mondiale_1960-2024", "Popolazione_mondiale_1960-2024" --> dataset utilizzati ai fini dell'analisi
-- .venv --> ambiente virtuale creato tramite uv
+- "Country_Medals.csv", "GDP_mondiale_1960-2024.csv", "Popolazione_mondiale_1960-2024.csv" --> dataset utilizzati ai fini dell'analisi
+- ".venv" --> ambiente virtuale creato tramite uv
 - "pyproject.toml", "uv.lock", "python-version" --> configurazioni di progetto e dipendenze
 - "README.md" --> file contenente la descrizione del progetto e altre informazioni
+- "Olimpiade.png" --> immagine utlizzata come icona della pagina web (favicon)
 
 ## Descrizione dei dati
 I dataset sono stati presi dai seguenti link:

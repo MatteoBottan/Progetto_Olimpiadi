@@ -1,4 +1,4 @@
-### Analisi dell'andamento olimpico e il legame con fattori economici e demografici
+# Analisi dell'andamento olimpico e il legame con fattori economici e demografici
 ## Descrizione del progetto
 Con questo progetto vorrei andare ad analizzare l'evoluzione dell'andamento olimpico e il suo legame con fattori demografici ed economici (GDP). Più in particolare, vorrei esaminare questo legame concentrandomi sui 6 paesi più rappresentativi (a livello olimpico) di ogni continente:
 
@@ -29,7 +29,7 @@ I dataset sono stati presi dai seguenti link:
 - **Popolazione_mondiale_1960-2024.csv**: https://data.worldbank.org/indicator/SP.POP.TOTL
 - **GDP_mondiale_1960-2024.csv**: https://ourworldindata.org/grapher/gdp-worldbank-constant-usd
 
-# Dataset "Country_Medals.csv"
+### Dataset "Country_Medals.csv"
 Il dataset contiene i dati di tutti i medaglieri, suddivisi per oro, argento e bronzo, di tutte le edizioni delle olimpiadi (con tanto di paese e città ospitante). Siccome gli ultimi dati disponibili risalivano all'edizione di Tokyo 2020, ho dovuto aggiungere a mano l'ultima edizione di Parigi 2024.
 
 La fase di preprocessing l'ho descritta tutta nel codice, qui riassumo le cose principali che ho modificato:
@@ -38,7 +38,7 @@ La fase di preprocessing l'ho descritta tutta nel codice, qui riassumo le cose p
 - Ho modificato i nomi di alcune nazioni per semplicità e il nome della colonna "Country_Name" in "Country Name".
 Ulteriori modifiche sono commentate nel codice.
 
-# Dataset "Popolazione_mondiale_1960-2024.csv"
+### Dataset "Popolazione_mondiale_1960-2024.csv"
 Il dataset contiene tutti i dati del numero totale degli abitanti di ogni paese dal 1960 al 2024. E' in formato "wide" ed ha come colonne, oltre al nome e codice del paese, tutti gli anni, quindi il primo passo è stato quello di portarlo in formato "tidy", con una colonna "Year" che raggruppa tutti gli anni.
 
 Come nel dataset "Country_Medals.csv", la fase di preprocessing l'ho descritta tutta nel codice e qui riassumo le cose principali che ho modificato:
@@ -47,7 +47,7 @@ Come nel dataset "Country_Medals.csv", la fase di preprocessing l'ho descritta t
 - Ho creato 2 colonne: "Popolaz 1960" che contiene le popolazioni relative all'anno 1960 di ogni nazione e "Perc Growth Base" che contiene la crescita demografica percentuale, per ogni paese, rispetto alla propria popolazione del 1960.
 Ulteriori modifiche sono commentate nel codice.
 
-# Dataset "GDP_mondiale_1960-2024.csv"
+### Dataset "GDP_mondiale_1960-2024.csv"
 Il dataset contiene tutti i dati del GDP annuo di ogni nazione, dal 1960 al 2024. E' già in formato "tidy", ha come colonne il nome e il codice del paese, gli anni dal 1960 al 2024 ripetuti per ogni nazione e il GDP annuo, calcolato in dollari, ripetuto per ogni nazione.
 
 Come nei due precedenti dataset, la fase di preprocessing l'ho descritta tutta nel codice e qui riassumo le cose principali che ho modificato:
@@ -57,6 +57,5 @@ Come nei due precedenti dataset, la fase di preprocessing l'ho descritta tutta n
 - Ho aggiunto 3 colonne: "GDP per bilion" che contiene il GDP in miliardi di dollari, "GDP 1960" che contiene i GDP relativi all'anno 1960 di ogni nazione e "Perc Growth GDP Base" che contiene la crescita economica percentuale, per ogni paese, rispetto al proprio GDP del 1960.
 Ulteriori modifiche sono commentate nel codice.
 
-
-# Altro
+### Altro
 Nel codice ho creato anche altri dataset (unendo i 3 dataset originali per esempio), oppure ho aggiunto delle colonne per un supporto grafico (come le colonne "Etichetta") e altro ancora... è comunque tutto commentato nel codice.
